@@ -80,10 +80,18 @@ final class NativeScreenStreamer: NSObject, SCStreamOutput, SCStreamDelegate, @u
     private var isRestarting = false
 
     func start() {
+        // Ne JAMAIS appeler SCShareableContent si l'accès n'est pas déjà accordé -> ZERO popup en boucle !
+        guard CGPreflightScreenCaptureAccess() else {
+            print("ℹ️ Enregistrement d'écran pas encore actif (aucune relance auto pour éviter les popups).")
+            return
+        }
         Task {
             do {
                 let content = try await SCShareableContent.excludingDesktopWindows(false, onScreenWindowsOnly: true)
-                guard let display = content.displays.first else { return }
+                let mainID = CGMainDisplayID()
+                // Toujours choisir l'écran principal paysage (ou le plus large) pour ne jamais capturer l'écran vertical
+                guard let display = content.displays.first(where: { $0.displayID == mainID })
+                    ?? content.displays.max(by: { $0.width < $1.width }) else { return }
 
                 // Lire le ratio EXACT de l'écran physique du Mac mini M4 pour ZÉRO étirement
                 let displayID = display.displayID
@@ -116,10 +124,7 @@ final class NativeScreenStreamer: NSObject, SCStreamOutput, SCStreamDelegate, @u
                 self.isRestarting = false
                 print("✅ ScreenCaptureKit v3.0 actif : \(evenW)x\(evenH) (Ratio exact \(String(format: "%.3f", exactAspect)), DisplayID \(displayID)) @ 30 FPS")
             } catch {
-                print("⚠️ En attente ScreenCaptureKit : \(error.localizedDescription)")
-                DispatchQueue.main.asyncAfter(deadline: .now() + 2.5) {
-                    NativeScreenStreamer.shared.start()
-                }
+                print("⚠️ Erreur ScreenCaptureKit : \(error.localizedDescription)")
             }
         }
     }
@@ -502,20 +507,23 @@ class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.setActivationPolicy(.accessory)
-        if !CGPreflightScreenCaptureAccess() { CGRequestScreenCaptureAccess() }
+        // Ne JAMAIS spammer CGRequestScreenCaptureAccess() !
 
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         statusItem.button?.title = "⚡ M4 Live"
 
         let menu = NSMenu()
-        menu.addItem(NSMenuItem(title: "charly_dev • Mac mini M4 Host v3.0 (30 FPS)", action: nil, keyEquivalent: ""))
+        menu.addItem(NSMenuItem(title: "charly_dev • Mac mini M4 Host v3.1 (Écran Principal)", action: nil, keyEquivalent: ""))
         menu.addItem(NSMenuItem.separator())
+        menu.addItem(NSMenuItem(title: "Relancer la capture écran", action: #selector(restartCapture), keyEquivalent: "r"))
         menu.addItem(NSMenuItem(title: "Quitter CharlyRemoteHost", action: #selector(quitApp), keyEquivalent: "q"))
         statusItem.menu = menu
 
         EmbeddedHTTPServer.shared.start()
         NativeScreenStreamer.shared.start()
     }
+
+    @objc func restartCapture() { NativeScreenStreamer.shared.start() }
 
     @objc func quitApp() { NSApp.terminate(nil) }
 }
