@@ -3,29 +3,23 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>charly_dev — CharlyRemoteLink • Mac mini M4 Studio</title>
+  <title>charly_dev — Mac mini M4 Remote</title>
   <style>
     :root {
       --bg-obsidian: #09090B;
-      --bg-panel: rgba(18, 18, 24, 0.88);
+      --bg-panel: rgba(16, 16, 22, 0.92);
       --bg-input: #14141B;
-      --border-glass: rgba(255, 255, 255, 0.09);
+      --border-glass: rgba(255, 255, 255, 0.08);
       --accent-cyan: #06B6D4;
       --accent-blue: #3B82F6;
       --accent-green: #10B981;
       --accent-amber: #F59E0B;
-      --accent-red: #EF4444;
       --text-main: #FFFFFF;
       --text-muted: #A1A1AA;
       --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
     }
 
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-      user-select: none;
-    }
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
 
     body {
       background-color: var(--bg-obsidian);
@@ -38,114 +32,44 @@
       flex-direction: column;
     }
 
-    /* TOP GLASS HUD BAR (DA charly_dev) */
+    /* BARRE SUPÉRIEURE ULTRA-COMPACTE DA CHARLY_DEV */
     .topbar {
-      height: 54px;
+      height: 44px;
       background: var(--bg-panel);
       backdrop-filter: blur(16px);
       border-bottom: 1px solid var(--border-glass);
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 0 16px;
+      padding: 0 14px;
       z-index: 100;
-      gap: 12px;
+      gap: 10px;
     }
 
     .brand {
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: 9px;
     }
 
     .brand-logo {
-      width: 32px;
-      height: 32px;
-      border-radius: 9px;
+      width: 26px;
+      height: 26px;
+      border-radius: 7px;
       background: linear-gradient(135deg, var(--accent-cyan), var(--accent-blue));
       display: flex;
       align-items: center;
       justify-content: center;
       font-weight: 800;
-      font-size: 14px;
+      font-size: 12px;
       color: #fff;
-      box-shadow: 0 0 18px rgba(6, 182, 212, 0.35);
+      box-shadow: 0 0 14px rgba(6, 182, 212, 0.4);
     }
 
     .brand-title {
       font-weight: 700;
-      font-size: 14px;
-      letter-spacing: -0.3px;
-    }
-
-    .brand-sub {
-      font-size: 11px;
-      color: var(--accent-cyan);
-      font-weight: 500;
-    }
-
-    .connection-bar {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      flex-wrap: nowrap;
-    }
-
-    .input-pill {
-      background: var(--bg-input);
-      border: 1px solid var(--border-glass);
-      color: var(--text-main);
-      padding: 6px 11px;
-      border-radius: 8px;
-      font-size: 12px;
-      outline: none;
-      transition: border-color 0.2s;
-    }
-
-    .input-pill:focus {
-      border-color: var(--accent-cyan);
-    }
-
-    .btn {
-      background: rgba(255, 255, 255, 0.06);
-      border: 1px solid var(--border-glass);
-      color: var(--text-main);
-      padding: 6px 12px;
-      border-radius: 8px;
-      font-size: 12px;
-      font-weight: 600;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      transition: all 0.18s ease;
-    }
-
-    .btn:hover {
-      background: rgba(255, 255, 255, 0.12);
-      border-color: rgba(255, 255, 255, 0.22);
-    }
-
-    .btn-primary {
-      background: linear-gradient(135deg, var(--accent-cyan), var(--accent-blue));
-      border: none;
-      color: #fff;
-      box-shadow: 0 4px 14px rgba(6, 182, 212, 0.28);
-    }
-
-    .btn-primary:hover {
-      opacity: 0.92;
-      transform: translateY(-1px);
-    }
-
-    .btn-wake {
-      background: rgba(16, 185, 129, 0.15);
-      border: 1px solid rgba(16, 185, 129, 0.4);
-      color: #34D399;
-    }
-
-    .btn-wake:hover {
-      background: rgba(16, 185, 129, 0.25);
+      font-size: 13px;
+      letter-spacing: -0.2px;
     }
 
     .status-badge {
@@ -154,17 +78,18 @@
       gap: 6px;
       font-size: 11px;
       font-weight: 600;
-      padding: 4px 10px;
+      padding: 3px 10px;
       border-radius: 999px;
       background: rgba(255, 255, 255, 0.05);
       border: 1px solid var(--border-glass);
     }
 
     .dot {
-      width: 8px;
-      height: 8px;
+      width: 7px;
+      height: 7px;
       border-radius: 50%;
-      background: var(--text-muted);
+      background: var(--accent-amber);
+      box-shadow: 0 0 8px var(--accent-amber);
     }
 
     .dot.online {
@@ -172,410 +97,305 @@
       box-shadow: 0 0 10px var(--accent-green);
     }
 
-    .dot.sleeping {
-      background: var(--accent-amber);
-      box-shadow: 0 0 10px var(--accent-amber);
-    }
-
-    /* MACQUICK DOCK & SHORTCUTS BAR */
-    .mac-toolbar {
-      height: 42px;
-      background: rgba(12, 12, 16, 0.92);
-      border-bottom: 1px solid var(--border-glass);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 0 16px;
-      gap: 8px;
-      overflow-x: auto;
-    }
-
-    .toolbar-group {
+    .toolbar-actions {
       display: flex;
       align-items: center;
       gap: 6px;
     }
 
-    .tag-label {
+    .btn {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid var(--border-glass);
+      color: var(--text-main);
+      padding: 5px 10px;
+      border-radius: 7px;
       font-size: 11px;
-      color: var(--text-muted);
-      margin-right: 4px;
-      font-weight: 500;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: all 0.15s ease;
     }
 
-    /* MAIN VIEWPORT (MAC MINI M4 SCREEN) */
+    .btn:hover {
+      background: rgba(255, 255, 255, 0.13);
+      border-color: rgba(255, 255, 255, 0.25);
+    }
+
+    .btn-wake {
+      background: rgba(16, 185, 129, 0.15);
+      border: 1px solid rgba(16, 185, 129, 0.4);
+      color: #34D399;
+    }
+
+    .input-pill {
+      background: var(--bg-input);
+      border: 1px solid var(--border-glass);
+      color: var(--text-main);
+      padding: 4px 9px;
+      border-radius: 7px;
+      font-size: 11px;
+      outline: none;
+    }
+
+    /* ÉCRAN PLEIN CADRE DU MAC MINI M4 */
     .viewport-container {
       flex: 1;
       position: relative;
       display: flex;
       align-items: center;
       justify-content: center;
-      background: radial-gradient(circle at center, #13131A 0%, #09090B 100%);
+      background: #050507;
       overflow: hidden;
     }
 
     #macScreen {
-      max-width: 100%;
-      max-height: 100%;
-      width: auto;
-      height: auto;
+      width: 100%;
+      height: 100%;
       object-fit: contain;
-      border-radius: 6px;
-      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.75);
-      cursor: crosshair;
-      display: none;
-    }
-
-    .placeholder-card {
-      background: var(--bg-panel);
-      border: 1px solid var(--border-glass);
-      border-radius: 18px;
-      padding: 32px;
-      max-width: 580px;
-      text-align: center;
-      backdrop-filter: blur(16px);
-      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.6);
-    }
-
-    .placeholder-card h2 {
-      font-size: 20px;
-      margin-bottom: 8px;
-    }
-
-    .placeholder-card p {
-      font-size: 13px;
-      color: var(--text-muted);
-      line-height: 1.5;
-      margin-bottom: 18px;
-    }
-
-    .preset-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
-      margin-bottom: 18px;
-      text-align: left;
-    }
-
-    .preset-card {
-      background: rgba(255, 255, 255, 0.03);
-      border: 1px solid var(--border-glass);
-      border-radius: 10px;
-      padding: 10px 12px;
-      cursor: pointer;
-      transition: all 0.15s;
-    }
-
-    .preset-card:hover {
-      border-color: var(--accent-cyan);
-      background: rgba(6, 182, 212, 0.08);
-    }
-
-    .preset-card strong {
+      cursor: default;
       display: block;
-      font-size: 12px;
-      color: #fff;
     }
 
-    .preset-card span {
-      font-size: 11px;
-      color: var(--text-muted);
+    .loader-overlay {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: rgba(9, 9, 11, 0.92);
+      backdrop-filter: blur(12px);
+      z-index: 50;
+      transition: opacity 0.3s;
     }
+
+    .spinner {
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      border: 3px solid rgba(6, 182, 212, 0.2);
+      border-top-color: var(--accent-cyan);
+      animation: spin 0.8s linear infinite;
+      margin-bottom: 14px;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
 
     .toast {
       position: fixed;
-      bottom: 20px;
-      right: 20px;
+      bottom: 16px;
+      right: 16px;
       background: rgba(18, 18, 24, 0.95);
       border: 1px solid var(--accent-cyan);
       color: #fff;
-      padding: 10px 16px;
-      border-radius: 10px;
-      font-size: 12px;
+      padding: 8px 14px;
+      border-radius: 9px;
+      font-size: 11px;
       font-weight: 600;
-      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
       opacity: 0;
-      transform: translateY(10px);
-      transition: all 0.25s;
+      transform: translateY(8px);
+      transition: all 0.2s;
       pointer-events: none;
       z-index: 999;
     }
 
-    .toast.show {
-      opacity: 1;
-      transform: translateY(0);
-    }
+    .toast.show { opacity: 1; transform: translateY(0); }
   </style>
 </head>
 <body>
 
-  <!-- BARRE SUPÉRIEURE DA CHARLY_DEV -->
   <header class="topbar">
     <div class="brand">
       <div class="brand-logo">&gt;_</div>
-      <div>
-        <div class="brand-title">charly_dev • RemoteLink M4</div>
-        <div class="brand-sub">Connecté à CharlyBase M1 (public.remote_nodes)</div>
-      </div>
-    </div>
-
-    <div class="connection-bar">
+      <div class="brand-title">charly_dev • Mac mini M4</div>
       <div class="status-badge">
         <span id="statusDot" class="dot"></span>
-        <span id="statusText">Synchronisation CharlyBase...</span>
+        <span id="statusText">Connexion automatique au M4...</span>
       </div>
-
-      <input id="hostInput" class="input-pill" style="width: 240px;" type="text" value="http://192.168.1.61:8443" placeholder="URL Tunnel Cloudflare ou IP M4" />
-      <input id="pinInput" class="input-pill" style="width: 75px;" type="password" value="2026" placeholder="PIN" />
-
-      <select id="fpsSelect" class="input-pill" title="Fluidité / Économie 4G">
-        <option value="60">Ultra Fluide (LAN / Fibre)</option>
-        <option value="140" selected>Équilibré (4G / 5G iPhone)</option>
-        <option value="300">Éco Data (Wi-Fi Lycée)</option>
-      </select>
-
-      <button class="btn btn-primary" onclick="connectM4()">⚡ Connecter au M4</button>
-      <button class="btn btn-wake" onclick="wakeM4()" title="Envoie le Magic Packet Wake-on-LAN via le M1 + Caffeinate">☀️ Réveiller M4 (Veille)</button>
-      <button class="btn" onclick="toggleFullscreen()">⛶ Plein Écran</button>
-    </div>
-  </header>
-
-  <!-- BARRE D'OUTILS MACOS & RACCOURCIS CLAVIER (PC WINDOWS -> MAC) -->
-  <div class="mac-toolbar">
-    <div class="toolbar-group">
-      <span class="tag-label">Touches Mac :</span>
-      <button class="btn" onclick="sendShortcut('space', 'cmd')" title="Ouvrir Spotlight sur le M4">⌘ Spotlight</button>
-      <button class="btn" onclick="sendShortcut('tab', 'cmd')" title="Changer d'application (Cmd+Tab)">⌘+Tab Apps</button>
-      <button class="btn" onclick="sendShortcut('c', 'cmd')">⌘+C</button>
-      <button class="btn" onclick="sendShortcut('v', 'cmd')">⌘+V</button>
-      <button class="btn" onclick="sendShortcut('z', 'cmd')">⌘+Z</button>
-      <button class="btn" onclick="sendShortcut('w', 'cmd')">⌘+W</button>
-      <button class="btn" onclick="sendShortcut('escape', '')">Esc</button>
     </div>
 
-    <div class="toolbar-group">
-      <span class="tag-label">Lancer sur M4 :</span>
+    <div class="toolbar-actions">
+      <button class="btn" onclick="sendShortcut('space', 'cmd')" title="Spotlight">⌘ Spotlight</button>
+      <button class="btn" onclick="sendShortcut('tab', 'cmd')" title="Changer d'app">⌘+Tab</button>
       <button class="btn" onclick="launchApp('antigravity')">🚀 Antigravity</button>
       <button class="btn" onclick="launchApp('xcode')">🔨 Xcode</button>
       <button class="btn" onclick="launchApp('charlybase')">🍏 CharlyBase</button>
       <button class="btn" onclick="launchApp('sentinel')">🛡️ Sentinel</button>
       <button class="btn" onclick="launchApp('apex')">🎮 ApexHub</button>
-      <button class="btn" onclick="launchApp('terminal')">>_ Terminal</button>
+      <input id="quickText" class="input-pill" style="width: 135px;" type="text" placeholder="Taper texte..." onkeydown="if(event.key==='Enter') sendTextInput()" />
+      <button class="btn" onclick="syncClipboardToMac()" title="Presse-papiers Windows -> Mac">📋→🍏</button>
+      <button class="btn btn-wake" onclick="wakeM4()" title="Sortir le M4 de veille">☀️ Réveiller</button>
+      <button class="btn" onclick="sleepM4Display()" title="Mettre l'écran du M4 en veille">🌙 Veille</button>
+      <button class="btn" onclick="toggleFullscreen()">⛶ Plein Écran</button>
     </div>
+  </header>
 
-    <div class="toolbar-group">
-      <input id="quickText" class="input-pill" style="width: 170px;" type="text" placeholder="Taper du texte sur M4..." onkeydown="if(event.key==='Enter') sendTextInput()" />
-      <button class="btn" onclick="sendTextInput()">Envoyer ↵</button>
-      <button class="btn" onclick="syncClipboardToMac()" title="Envoyer le presse-papiers Windows vers le Mac M4">📋→🍏</button>
-      <button class="btn" onclick="sleepM4Display()" title="Éteindre l'écran du M4 à la maison">🌙 Veille Écran</button>
+  <main class="viewport-container">
+    <div id="loaderOverlay" class="loader-overlay">
+      <div class="spinner"></div>
+      <div id="loaderTitle" style="font-weight: 700; font-size: 15px; margin-bottom: 6px;">Réveil & Connexion au Mac mini M4...</div>
+      <div id="loaderSub" style="font-size: 12px; color: #A1A1AA;">Recherche automatique du chemin le plus rapide (HTTPS Worldwide / Tailscale / LAN)</div>
     </div>
-  </div>
-
-  <!-- ÉCRAN DU MAC MINI M4 -->
-  <main class="viewport-container" id="viewport">
-    <div id="placeholder" class="placeholder-card">
-      <h2>🖥️ Prêt à afficher ton Mac mini M4</h2>
-      <p>
-        Synchronisé avec ta base <strong>CharlyBase M1</strong> (`public.remote_nodes`). Si ton Mac mini M4 est en veille à la maison, clique sur <strong>☀️ Réveiller M4</strong> : ton serveur M1 toujours allumé envoie le paquet magique Wake-on-LAN (`d0:11:e5:ce:b7:d4`) et l'allume en 2 secondes.
-      </p>
-
-      <div class="preset-grid">
-        <div class="preset-card" onclick="setHostPreset('http://192.168.1.61:8443')">
-          <strong>🏠 Réseau Maison (LAN Wi-Fi)</strong>
-          <span id="presetLan">http://192.168.1.61:8443</span>
-        </div>
-        <div class="preset-card" onclick="setHostPreset('http://100.84.107.124:8443')">
-          <strong>🔒 Tailscale Direct M4</strong>
-          <span id="presetTailscale">http://100.84.107.124:8443</span>
-        </div>
-        <div class="preset-card" onclick="syncFromCharlyBase()">
-          <strong>🍏 Auto-Sync via CharlyBase M1</strong>
-          <span id="presetCharlyBase">Récupère l'URL Tunnel du M4 en 1 clic</span>
-        </div>
-        <div class="preset-card" onclick="setHostPreset(window.location.origin)">
-          <strong>🌐 Tunnel HTTPS Cloudflare (Lycée)</strong>
-          <span>Passe tous les pare-feux sans Admin</span>
-        </div>
-      </div>
-
-      <div style="display: flex; gap: 10px; justify-content: center;">
-        <button class="btn btn-wake" onclick="wakeM4()">☀️ 1. Sortir le M4 de veille</button>
-        <button class="btn btn-primary" onclick="connectM4()">⚡ 2. Afficher l'écran du M4</button>
-      </div>
-    </div>
-
-    <img id="macScreen" alt="Écran Mac mini M4 en direct" draggable="false" />
+    <img id="macScreen" alt="Mac mini M4" draggable="false" />
   </main>
 
   <div id="toast" class="toast"></div>
 
   <script>
-    // Configuration CharlyBase Server (Mac mini M1)
-    const CHARLYBASE_ENDPOINTS = [
-      'http://100.116.123.2:3000/rest/v1/remote_nodes?id=eq.m4-main',
-      'https://forming-graduated-civilian-smtp.trycloudflare.com/rest/v1/remote_nodes?id=eq.m4-main'
-    ];
-    const CHARLYBASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJyb2xlIjoid2ViX2Fub24iLCJpc3MiOiJjaGFybHliYXNlIiwiaWF0IjoxNzkxNTU1OTUzLCJleHAiOjIxMDY5MTU5NTN9.2PRX8F2y_jeGRk73KLLo9icfnHGkmBg8U3sKyfMbeY8';
+    const PIN = '2026';
 
-    let m1WakeRelayUrl = 'http://100.116.123.2:8444';
+    // Liste prioritaire des routes vers ton Mac mini M4 et ton serveur M1 (mise à jour automatiquement via GitHub + CharlyBase)
+    let M4_CANDIDATES = [
+      window.location.protocol.startsWith('http') ? window.location.origin : null,
+      'https://best-farming-origin-trailer.trycloudflare.com',
+      'http://192.168.1.61:8443',
+      'http://100.84.107.124:8443'
+    ].filter(Boolean);
+
+    let M1_WAKE_CANDIDATES = [
+      'https://employees-appearing-knights-oasis.trycloudflare.com',
+      'http://100.116.123.2:8444',
+      'http://192.168.1.39:8444'
+    ];
+
+    let activeHost = M4_CANDIDATES[0];
     let connected = false;
-    let pollTimer = null;
     let frameInFlight = false;
     let dragStart = null;
+    letconsecutiveErrors = 0;
 
     const screenImg = document.getElementById('macScreen');
-    const placeholder = document.getElementById('placeholder');
+    const loaderOverlay = document.getElementById('loaderOverlay');
     const statusDot = document.getElementById('statusDot');
     const statusText = document.getElementById('statusText');
-
-    if (window.location.protocol.startsWith('http')) {
-      document.getElementById('hostInput').value = window.location.origin;
-    }
-
-    async function syncFromCharlyBase() {
-      for (const url of CHARLYBASE_ENDPOINTS) {
-        try {
-          const res = await fetch(url, {
-            headers: {
-              'apikey': CHARLYBASE_KEY,
-              'Authorization': 'Bearer ' + CHARLYBASE_KEY
-            }
-          });
-          if (res.ok) {
-            const rows = await res.json();
-            if (rows && rows.length > 0) {
-              const node = rows[0];
-              if (node.m1_wake_url) m1WakeRelayUrl = node.m1_wake_url;
-              if (node.m4_url && !window.location.protocol.startsWith('http')) {
-                document.getElementById('hostInput').value = node.m4_url;
-              }
-              document.getElementById('presetCharlyBase').textContent = node.m4_url || 'Connecté à CharlyBase';
-              statusDot.className = 'dot online';
-              statusText.textContent = 'CharlyBase Sync OK';
-              showToast('🍏 Coordonnées M4 récupérées depuis CharlyBase !');
-              return;
-            }
-          }
-        } catch (e) {}
-      }
-      statusText.textContent = 'Prêt à connecter';
-    }
-
-    // Auto-sync au démarrage
-    syncFromCharlyBase();
 
     function showToast(msg) {
       const t = document.getElementById('toast');
       t.textContent = msg;
       t.classList.add('show');
-      setTimeout(() => t.classList.remove('show'), 2800);
+      setTimeout(() => t.classList.remove('show'), 2500);
     }
 
-    function getHost() {
-      return document.getElementById('hostInput').value.trim().replace(/\/+$/, '');
+    // 1. Récupère automatiquement la dernière URL Cloudflare du M4 sur ton GitHub ou CharlyBase
+    async function refreshDynamicEndpoints() {
+      try {
+        const ghRes = await fetch('https://raw.githubusercontent.com/charlypolley-dev/charly-remote-link/main/endpoints.json?t=' + Date.now());
+        if (ghRes.ok) {
+          const data = await ghRes.json();
+          if (data.m4_https && !M4_CANDIDATES.includes(data.m4_https)) {
+            M4_CANDIDATES.unshift(data.m4_https);
+          }
+          if (data.m1_wake_https && !M1_WAKE_CANDIDATES.includes(data.m1_wake_https)) {
+            M1_WAKE_CANDIDATES.unshift(data.m1_wake_https);
+          }
+        }
+      } catch (e) {}
     }
 
-    function getPin() {
-      return document.getElementById('pinInput').value.trim();
+    // 2. Envoie automatiquement le signal de réveil Wake-on-LAN via le M1 + M4
+    async function triggerAutoWake() {
+      const calls = [
+        ...M1_WAKE_CANDIDATES.map((u) => fetch(`${u}/api/wake`, { method: 'POST' })),
+        ...M4_CANDIDATES.map((u) => fetch(`${u}/api/wake?pin=${PIN}`, { method: 'POST' }))
+      ];
+      await Promise.allSettled(calls);
     }
 
-    function setHostPreset(url) {
-      if (url && url !== 'null' && !url.startsWith('file')) {
-        document.getElementById('hostInput').value = url;
-        showToast('Adresse sélectionnée : ' + url);
+    // 3. Trouve automatiquement l'URL qui répond le plus vite (LAN maison, 4G, ou Wi-Fi Lycée HTTPS)
+    async function findBestM4Host() {
+      await refreshDynamicEndpoints();
+      triggerAutoWake(); // Réveille le M4 en parallèle s'il était en veille !
+
+      for (const candidate of M4_CANDIDATES) {
+        try {
+          const controller = new AbortController();
+          const t = setTimeout(() => controller.abort(), 2200);
+          const res = await fetch(`${candidate}/api/status`, { signal: controller.signal });
+          clearTimeout(t);
+          if (res.ok) {
+            activeHost = candidate;
+            return candidate;
+          }
+        } catch (e) {}
       }
+      return activeHost;
+    }
+
+    async function bootZeroClick() {
+      await findBestM4Host();
+      connected = true;
+      fetchNextFrame();
+      setInterval(fetchNextFrame, 110);
+    }
+
+    function fetchNextFrame() {
+      if (!connected || frameInFlight) return;
+      frameInFlight = true;
+      const nextImg = new Image();
+      nextImg.onload = () => {
+        screenImg.src = nextImg.src;
+        frameInFlight = false;
+        consecutiveErrors = 0;
+        loaderOverlay.style.opacity = '0';
+        setTimeout(() => { loaderOverlay.style.display = 'none'; }, 250);
+        statusDot.className = 'dot online';
+        statusText.textContent = 'M4 En Direct';
+      };
+      nextImg.onerror = async () => {
+        frameInFlight = false;
+        consecutiveErrors++;
+        if (consecutiveErrors === 3) {
+          statusDot.className = 'dot';
+          statusText.textContent = 'Réveil auto du M4...';
+          await findBestM4Host();
+        }
+      };
+      nextImg.src = `${activeHost}/api/frame.jpg?pin=${PIN}&t=${Date.now()}`;
     }
 
     async function apiPost(endpoint, payload = {}) {
-      const host = getHost();
-      const pin = getPin();
-      const res = await fetch(`${host}${endpoint}?pin=${encodeURIComponent(pin)}`, {
+      const res = await fetch(`${activeHost}${endpoint}?pin=${PIN}`, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'X-Charly-Pin': pin
-        },
+        headers: { 'Content-Type': 'application/json', 'X-Charly-Pin': PIN },
         body: JSON.stringify(payload)
       });
       return res.json();
     }
 
     async function wakeM4() {
-      showToast('☀️ Envoi du paquet Wake-on-LAN via le serveur M1 + Caffeinate...');
-      statusDot.className = 'dot sleeping';
-      statusText.textContent = 'Réveil M4 en cours...';
-
-      // 1. Appel au Relais 24/7 sur le Mac mini M1 (qui est toujours allumé même quand le M4 dort)
-      const wakeTargets = [
-        `${m1WakeRelayUrl}/api/wake`,
-        'http://100.116.123.2:8444/api/wake',
-        'http://192.168.1.39:8444/api/wake',
-        `${getHost()}/api/wake?pin=${encodeURIComponent(getPin())}`
-      ];
-
-      await Promise.allSettled(
-        wakeTargets.map((u) => fetch(u, { method: 'POST' }))
-      );
-
-      showToast('✅ Signal Wake-on-LAN envoyé au Mac mini M4 ! Connexion...');
-      setTimeout(connectM4, 1500);
+      showToast('☀️ Réveil du Mac mini M4 via le serveur M1...');
+      await triggerAutoWake();
+      setTimeout(fetchNextFrame, 1000);
     }
 
     async function sleepM4Display() {
-      try {
-        await apiPost('/api/sleep', {});
-        showToast('🌙 Écran du Mac mini M4 mis en veille.');
-      } catch (e) {}
-    }
-
-    function connectM4() {
-      connected = true;
-      placeholder.style.display = 'none';
-      screenImg.style.display = 'block';
-      statusDot.className = 'dot online';
-      statusText.textContent = 'M4 En Direct';
-      if (pollTimer) clearInterval(pollTimer);
-      const delay = parseInt(document.getElementById('fpsSelect').value, 10) || 140;
-      fetchNextFrame();
-      pollTimer = setInterval(fetchNextFrame, delay);
-      showToast('⚡ Connecté au Mac mini M4');
-    }
-
-    document.getElementById('fpsSelect').addEventListener('change', () => {
-      if (connected) connectM4();
-    });
-
-    function fetchNextFrame() {
-      if (!connected || frameInFlight) return;
-      frameInFlight = true;
-      const host = getHost();
-      const pin = getPin();
-      const nextImg = new Image();
-      nextImg.onload = () => {
-        screenImg.src = nextImg.src;
-        frameInFlight = false;
-        statusDot.className = 'dot online';
-        statusText.textContent = 'M4 En Direct';
-      };
-      nextImg.onerror = () => {
-        frameInFlight = false;
-        statusDot.className = 'dot sleeping';
-        statusText.textContent = 'M4 en veille / Hors ligne';
-      };
-      nextImg.src = `${host}/api/frame.jpg?pin=${encodeURIComponent(pin)}&t=${Date.now()}`;
+      await apiPost('/api/sleep', {});
+      showToast('🌙 Écran M4 mis en veille');
     }
 
     function getNormalizedCoords(e) {
       const rect = screenImg.getBoundingClientRect();
-      const x = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
-      const y = Math.max(0, Math.min(1, (e.clientY - rect.top) / rect.height));
+      // Calcul précis de la zone réelle de l'image 16:9 à l'intérieur de l'élément <img> en object-fit: contain
+      const imgRatio = (screenImg.naturalWidth || 1920) / (screenImg.naturalHeight || 1080);
+      const boxRatio = rect.width / rect.height;
+      let renderW = rect.width, renderH = rect.height, offsetX = 0, offsetY = 0;
+      if (boxRatio > imgRatio) {
+        renderW = rect.height * imgRatio;
+        offsetX = (rect.width - renderW) / 2;
+      } else {
+        renderH = rect.width / imgRatio;
+        offsetY = (rect.height - renderH) / 2;
+      }
+      const x = Math.max(0, Math.min(1, (e.clientX - rect.left - offsetX) / renderW));
+      const y = Math.max(0, Math.min(1, (e.clientY - rect.top - offsetY) / renderH));
       return { x: Number(x.toFixed(4)), y: Number(y.toFixed(4)) };
     }
 
-    // SOURIS : Clic simple, Clic droit, Double clic, Glisser-déposer, Molette
     screenImg.addEventListener('mousedown', (e) => {
       e.preventDefault();
-      dragStart = { ...getNormalizedCoords(e), time: Date.now(), button: e.button === 2 ? 'right' : 'left' };
+      dragStart = { ...getNormalizedCoords(e), button: e.button === 2 ? 'right' : 'left' };
     });
 
     screenImg.addEventListener('mouseup', async (e) => {
@@ -589,7 +409,7 @@
         await apiPost('/api/input', { action: 'click', x: end.x, y: end.y, button: dragStart.button, double: e.detail >= 2 });
       }
       dragStart = null;
-      setTimeout(fetchNextFrame, 50);
+      setTimeout(fetchNextFrame, 45);
     });
 
     screenImg.addEventListener('contextmenu', (e) => e.preventDefault());
@@ -597,7 +417,7 @@
     let lastMoveSent = 0;
     screenImg.addEventListener('mousemove', (e) => {
       const now = Date.now();
-      if (now - lastMoveSent < 90) return;
+      if (now - lastMoveSent < 85) return;
       lastMoveSent = now;
       const coords = getNormalizedCoords(e);
       apiPost('/api/input', { action: 'move', x: coords.x, y: coords.y }).catch(() => {});
@@ -607,10 +427,9 @@
       e.preventDefault();
       const dy = Math.round(-e.deltaY * 0.6);
       const dx = Math.round(-e.deltaX * 0.6);
-      apiPost('/api/input', { action: 'scroll', dx, dy }).then(() => setTimeout(fetchNextFrame, 50)).catch(() => {});
+      apiPost('/api/input', { action: 'scroll', dx, dy }).then(() => setTimeout(fetchNextFrame, 45)).catch(() => {});
     }, { passive: false });
 
-    // CLAVIER DIRECT QUAND LA SOURIS EST SUR L'ÉCRAN DU M4
     window.addEventListener('keydown', (e) => {
       if (!connected) return;
       if (document.activeElement && document.activeElement.tagName === 'INPUT') return;
@@ -622,24 +441,23 @@
       };
 
       const mods = [];
-      if (e.metaKey || e.ctrlKey) mods.push('cmd'); // Sur le PC Windows du lycée, Ctrl agit comme Cmd Mac !
+      if (e.metaKey || e.ctrlKey) mods.push('cmd');
       if (e.shiftKey) mods.push('shift');
       if (e.altKey) mods.push('alt');
 
       if (specialMap[e.key] || mods.includes('cmd')) {
         e.preventDefault();
         const k = specialMap[e.key] || e.key.toLowerCase();
-        apiPost('/api/input', { action: 'key', key: k, mods: mods.join(',') }).then(() => setTimeout(fetchNextFrame, 60));
+        apiPost('/api/input', { action: 'key', key: k, mods: mods.join(',') }).then(() => setTimeout(fetchNextFrame, 50));
       } else if (e.key.length === 1) {
         e.preventDefault();
-        apiPost('/api/input', { action: 'text', text: e.key }).then(() => setTimeout(fetchNextFrame, 60));
+        apiPost('/api/input', { action: 'text', text: e.key }).then(() => setTimeout(fetchNextFrame, 50));
       }
     });
 
     async function sendShortcut(key, mods) {
       await apiPost('/api/input', { action: 'key', key, mods });
-      showToast(`Raccourci envoyé : ${mods ? mods.toUpperCase() + '+' : ''}${key.toUpperCase()}`);
-      setTimeout(fetchNextFrame, 100);
+      setTimeout(fetchNextFrame, 80);
     }
 
     async function sendTextInput() {
@@ -648,13 +466,13 @@
       if (!txt) return;
       inp.value = '';
       await apiPost('/api/input', { action: 'text', text: txt });
-      setTimeout(fetchNextFrame, 80);
+      setTimeout(fetchNextFrame, 60);
     }
 
     async function launchApp(app) {
       const res = await apiPost('/api/launch', { app });
-      showToast('🚀 Application lancée sur le M4 : ' + (res.launched || app));
-      setTimeout(fetchNextFrame, 500);
+      showToast('🚀 ' + (res.launched || app) + ' ouvert sur le M4');
+      setTimeout(fetchNextFrame, 400);
     }
 
     async function syncClipboardToMac() {
@@ -662,15 +480,9 @@
         const text = await navigator.clipboard.readText();
         if (text) {
           await apiPost('/api/clipboard', { text });
-          showToast('📋 Presse-papiers Windows copié sur le Mac mini M4 !');
+          showToast('📋 Copié sur le Mac mini M4 !');
         }
-      } catch (e) {
-        const manual = prompt('Colle ici le texte à envoyer dans le presse-papiers du Mac mini M4 :');
-        if (manual) {
-          await apiPost('/api/clipboard', { text: manual });
-          showToast('📋 Texte envoyé dans le presse-papiers du M4 !');
-        }
-      }
+      } catch (e) {}
     }
 
     function toggleFullscreen() {
@@ -680,6 +492,9 @@
         document.exitFullscreen().catch(() => {});
       }
     }
+
+    // LANCEMENT AUTOMATIQUE ZÉRO-CLIC DÈS L'OUVERTURE !
+    bootZeroClick();
   </script>
 </body>
 </html>
