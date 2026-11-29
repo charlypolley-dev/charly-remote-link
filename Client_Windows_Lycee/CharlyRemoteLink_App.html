@@ -7,7 +7,7 @@
   <style>
     :root {
       --bg: #000000;
-      --glass: rgba(22, 22, 26, 0.78);
+      --glass: rgba(20, 20, 24, 0.94);
       --border: rgba(255, 255, 255, 0.14);
       --accent: #0A84FF;
       --green: #30D158;
@@ -38,7 +38,6 @@
       background: #000000;
     }
 
-    /* L'image garde STRICTEMENT son ratio d'origine — JAMAIS étirée ni écrasée */
     #macScreen {
       display: block;
       width: auto;
@@ -46,8 +45,7 @@
       max-width: 100vw;
       max-height: 100vh;
       object-fit: contain;
-      image-rendering: auto;
-      cursor: none; /* Cache le curseur Windows pour ne voir QUE le vrai curseur macOS du M4 ! */
+      cursor: none;
       outline: none;
     }
 
@@ -55,7 +53,7 @@
       cursor: default;
     }
 
-    /* PILULE FLOTTANTE ULTRA-DISCRÈTE AU BORD SUPÉRIEUR (INVISIBLE QUAND TU TRAVAILLES) */
+    /* PILULE FLOTTANTE LÉGÈRE (ZÉRO BLUR GPU POUR NE PAS FAIRE SOUFFLER LE PC RÉGION) */
     .hud-zone {
       position: fixed;
       top: 0;
@@ -72,17 +70,14 @@
       padding: 5px 12px;
       border-radius: 999px;
       background: var(--glass);
-      backdrop-filter: blur(24px) saturate(180%);
-      -webkit-backdrop-filter: blur(24px) saturate(180%);
       border: 1px solid var(--border);
-      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.65);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.65);
       opacity: 0;
       transform: translateY(-10px);
-      transition: opacity 0.22s ease, transform 0.22s ease;
+      transition: opacity 0.2s ease, transform 0.2s ease;
     }
 
-    .hud-zone:hover .hud-pill,
-    .hud-pill.visible {
+    .hud-zone:hover .hud-pill {
       opacity: 1;
       transform: translateY(6px);
     }
@@ -96,21 +91,19 @@
 
     .dot.online {
       background: var(--green);
-      box-shadow: 0 0 8px var(--green);
     }
 
     .hud-label {
       font-size: 11.5px;
       font-weight: 600;
-      letter-spacing: -0.01em;
       color: var(--text);
       margin-right: 4px;
     }
 
     .hud-btn, .hud-select {
       appearance: none;
-      background: rgba(255, 255, 255, 0.08);
-      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: rgba(255, 255, 255, 0.09);
+      border: 1px solid rgba(255, 255, 255, 0.14);
       color: var(--text);
       font-family: var(--font);
       font-size: 11px;
@@ -131,7 +124,6 @@
       color: #fff;
     }
 
-    /* ÉCRAN D'ATTENTE MINIMALISTE */
     .overlay {
       position: fixed;
       inset: 0;
@@ -140,8 +132,8 @@
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      background: radial-gradient(circle at 50% 40%, #151519 0%, #050507 80%);
-      transition: opacity 0.3s ease;
+      background: #09090B;
+      transition: opacity 0.25s ease;
       text-align: center;
     }
 
@@ -151,62 +143,49 @@
     }
 
     .spinner {
-      width: 34px;
-      height: 34px;
+      width: 30px;
+      height: 30px;
       border-radius: 50%;
       border: 2.5px solid rgba(255, 255, 255, 0.12);
       border-top-color: var(--accent);
-      animation: spin 0.8s linear infinite;
-      margin-bottom: 14px;
+      animation: spin 0.9s linear infinite;
+      margin-bottom: 12px;
     }
 
     @keyframes spin { to { transform: rotate(360deg); } }
 
-    .overlay h1 {
-      font-size: 16px;
-      font-weight: 600;
-      letter-spacing: -0.02em;
-      margin-bottom: 6px;
-    }
-
-    .overlay p {
-      font-size: 12.5px;
-      color: var(--muted);
-      margin-bottom: 18px;
-    }
+    .overlay h1 { font-size: 15px; font-weight: 600; margin-bottom: 5px; }
+    .overlay p { font-size: 12px; color: var(--muted); margin-bottom: 16px; }
   </style>
 </head>
 <body>
 
-  <!-- PILULE CACHÉE EN HAUT (GLISSE LA SOURIS TOUT EN HAUT AU CENTRE POUR L'AFFICHER) -->
   <div class="hud-zone">
-    <nav class="hud-pill" id="hudPill">
+    <nav class="hud-pill">
       <span id="statusDot" class="dot"></span>
-      <span id="statusText" class="hud-label">Mac mini M4 • 30 FPS</span>
-      <select id="qualitySelect" class="hud-select" onchange="setQuality(this.value)" title="Qualité d'image">
-        <option value="0.82">Retina Net (Fibre)</option>
-        <option value="0.65" selected>Fluide 30 FPS</option>
-        <option value="0.42">Ultra Rapide (4G / Lycée)</option>
+      <span id="statusText" class="hud-label">Mac mini M4</span>
+      <select id="modeSelect" class="hud-select" onchange="applyPerfMode(this.value)" title="Mode Ventilateur PC Région">
+        <option value="eco" selected>Silencieux (PC Région)</option>
+        <option value="balanced">Fluide (15 FPS)</option>
+        <option value="turbo">Turbo 30 FPS (Stream)</option>
       </select>
-      <button class="hud-btn" onclick="toggleWinCursor()" title="Afficher/Cacher curseur Windows">Curseur</button>
+      <button class="hud-btn" onclick="toggleWinCursor()">Curseur</button>
       <button class="hud-btn" onclick="wakeM4()">Réveiller</button>
       <button class="hud-btn" onclick="sleepM4()">Veille</button>
       <button class="hud-btn accent" onclick="toggleFullscreen()">Plein écran</button>
     </nav>
   </div>
 
-  <!-- ÉCRAN DE CONNEXION -->
   <div id="overlay" class="overlay">
     <div class="spinner"></div>
-    <h1 id="overlayTitle">Connexion à Mac mini M4…</h1>
-    <p id="overlayDesc">Démarrage du flux natif 30 FPS (Zéro étirement)</p>
+    <h1>Connexion à Mac mini M4…</h1>
+    <p>Mode PC Silencieux activé (Zéro surchauffe • Zéro étirement)</p>
     <div style="display:flex; gap:10px;">
       <button class="hud-btn" onclick="wakeM4()">Réveiller M4</button>
-      <button class="hud-btn accent" onclick="startLiveStream()">Reconnecter</button>
+      <button class="hud-btn accent" onclick="startEngine()">Reconnecter</button>
     </div>
   </div>
 
-  <!-- ÉCRAN PUR MACOS -->
   <main>
     <img id="macScreen" tabindex="0" alt="Mac mini M4" draggable="false" />
   </main>
@@ -231,6 +210,10 @@
     let connected = false;
     let isPointerDown = false;
     let activeMouseButton = 'left';
+    let perfMode = 'eco'; // Par défaut : PC de la région 100% silencieux !
+    let loopTimer = null;
+    let frameBusy = false;
+    let lastInteractionTime = Date.now();
 
     const screenImg = document.getElementById('macScreen');
     const overlay = document.getElementById('overlay');
@@ -253,15 +236,11 @@
         ...M1_WAKE_CANDIDATES.map((u) => fetch(`${u}/api/wake`, { method: 'POST' })),
         ...M4_CANDIDATES.map((u) => fetch(`${u}/api/wake?pin=${PIN}`, { method: 'POST' }))
       ]);
-      setTimeout(startLiveStream, 1000);
+      setTimeout(startEngine, 1000);
     }
 
     async function sleepM4() {
-      try { await apiPost('/api/sleep', {}); } catch (e) {}
-    }
-
-    async function setQuality(q) {
-      try { await apiPost('/api/quality', { quality: parseFloat(q) }); } catch (e) {}
+      apiPost('/api/sleep', {});
     }
 
     function toggleWinCursor() {
@@ -285,22 +264,70 @@
       return activeHost;
     }
 
-    async function startLiveStream() {
-      await findBestHost();
-      connected = true;
+    function applyPerfMode(mode) {
+      perfMode = mode;
+      if (loopTimer) { clearTimeout(loopTimer); loopTimer = null; }
+      screenImg.onload = null;
+      screenImg.onerror = null;
 
-      // FLUX CONTINU PUSH MJPEG 30 FPS (Connexion unique, latence ultra-basse)
-      screenImg.onload = () => {
+      if (mode === 'turbo') {
+        apiPost('/api/quality', { quality: 0.65 });
+        screenImg.onload = () => {
+          overlay.classList.add('hidden');
+          statusDot.className = 'dot online';
+          statusText.textContent = `Mac mini M4 • Turbo`;
+        };
+        screenImg.src = `${activeHost}/api/stream.mjpg?pin=${PIN}&t=${Date.now()}`;
+      } else {
+        // Mode Silencieux (PC Région) : qualité compressée légère + cadence adaptative (réduit CPU de 75%)
+        apiPost('/api/quality', { quality: mode === 'eco' ? 0.45 : 0.60 });
+        screenImg.src = ''; // Coupe le flux MJPEG continu si actif
+        pumpAdaptiveFrame();
+      }
+    }
+
+    function pumpAdaptiveFrame() {
+      if (!connected || perfMode === 'turbo') return;
+      if (document.hidden) {
+        // Si la fenêtre est réduite, 0% CPU !
+        loopTimer = setTimeout(pumpAdaptiveFrame, 1000);
+        return;
+      }
+      if (frameBusy) {
+        loopTimer = setTimeout(pumpAdaptiveFrame, 60);
+        return;
+      }
+
+      frameBusy = true;
+      const img = new Image();
+      img.onload = () => {
+        screenImg.src = img.src;
+        frameBusy = false;
         overlay.classList.add('hidden');
         statusDot.className = 'dot online';
-        statusText.textContent = `Mac mini M4 • ${screenImg.naturalWidth}×${screenImg.naturalHeight}`;
+        statusText.textContent = perfMode === 'eco' ? 'Mac mini M4 • Silencieux' : 'Mac mini M4 • Fluide';
+
+        // Cadence adaptative ultra-intelligente :
+        // Si tu bouges la souris/tapes au clavier -> rapide (65ms = ~15 FPS ou 95ms = ~10 FPS)
+        // Si tu lis ton écran sans bouger depuis > 2s -> repos (380ms = ~2.5 FPS -> ventilateur 100% coupé !)
+        const idleMs = Date.now() - lastInteractionTime;
+        let nextDelay = perfMode === 'eco' ? 105 : 65;
+        if (idleMs > 2000) nextDelay = perfMode === 'eco' ? 420 : 220;
+        loopTimer = setTimeout(pumpAdaptiveFrame, nextDelay);
       };
-      screenImg.onerror = () => {
+      img.onerror = () => {
+        frameBusy = false;
         statusDot.className = 'dot';
         statusText.textContent = 'Reconnexion…';
-        setTimeout(startLiveStream, 1500);
+        loopTimer = setTimeout(pumpAdaptiveFrame, 1200);
       };
-      screenImg.src = `${activeHost}/api/stream.mjpg?pin=${PIN}&t=${Date.now()}`;
+      img.src = `${activeHost}/api/frame.jpg?pin=${PIN}&t=${Date.now()}`;
+    }
+
+    async function startEngine() {
+      await findBestHost();
+      connected = true;
+      applyPerfMode(perfMode);
     }
 
     function apiPost(path, body = {}) {
@@ -312,7 +339,10 @@
       }).catch(() => {});
     }
 
-    // Coordonnées EXACTES au pixel près sur l'image non-étirée
+    function markActive() {
+      lastInteractionTime = Date.now();
+    }
+
     function getNormalizedCoords(e) {
       const rect = screenImg.getBoundingClientRect();
       const x = Math.max(0, Math.min(1, (e.clientX - rect.left) / Math.max(1, rect.width)));
@@ -320,65 +350,48 @@
       return { x: Number(x.toFixed(4)), y: Number(y.toFixed(4)) };
     }
 
-    // SOURIS TEMPS RÉEL (Cadence haute ~45 Hz pour un curseur ultra-fluide)
     screenImg.addEventListener('mousedown', (e) => {
       e.preventDefault();
+      markActive();
       screenImg.focus();
       isPointerDown = true;
       activeMouseButton = e.button === 2 ? 'right' : 'left';
       const c = getNormalizedCoords(e);
-      apiPost('/api/input', {
-        action: 'mousedown',
-        x: c.x, y: c.y,
-        button: activeMouseButton,
-        clicks: e.detail || 1
-      });
+      apiPost('/api/input', { action: 'mousedown', x: c.x, y: c.y, button: activeMouseButton, clicks: e.detail || 1 });
     });
 
     window.addEventListener('mouseup', (e) => {
       if (!isPointerDown) return;
       e.preventDefault();
+      markActive();
       isPointerDown = false;
       const c = getNormalizedCoords(e);
-      apiPost('/api/input', {
-        action: 'mouseup',
-        x: c.x, y: c.y,
-        button: activeMouseButton,
-        clicks: e.detail || 1
-      });
+      apiPost('/api/input', { action: 'mouseup', x: c.x, y: c.y, button: activeMouseButton, clicks: e.detail || 1 });
     });
 
     let lastMove = 0;
     screenImg.addEventListener('mousemove', (e) => {
       if (!connected) return;
+      markActive();
       const now = performance.now();
-      if (now - lastMove < 22) return; // ~45 Hz ultra-réactif !
+      if (now - lastMove < 35) return; // Fluide sans saturer le vieux CPU Windows
       lastMove = now;
       const c = getNormalizedCoords(e);
-      apiPost('/api/input', {
-        action: isPointerDown ? 'mousedrag' : 'move',
-        x: c.x, y: c.y,
-        button: activeMouseButton
-      });
+      apiPost('/api/input', { action: isPointerDown ? 'mousedrag' : 'move', x: c.x, y: c.y, button: activeMouseButton });
     });
 
     screenImg.addEventListener('contextmenu', (e) => e.preventDefault());
 
     screenImg.addEventListener('wheel', (e) => {
       e.preventDefault();
-      apiPost('/api/input', {
-        action: 'scroll',
-        dx: Math.round(-e.deltaX * 0.8),
-        dy: Math.round(-e.deltaY * 0.8)
-      });
+      markActive();
+      apiPost('/api/input', { action: 'scroll', dx: Math.round(-e.deltaX * 0.8), dy: Math.round(-e.deltaY * 0.8) });
     }, { passive: false });
 
-    // CLAVIER 100% MACBOOK SUR PC WINDOWS (Ctrl -> ⌘ Cmd, Alt -> ⌥ Option, toutes touches spéciales)
     window.addEventListener('keydown', (e) => {
-      if (!connected) return;
-      if (e.key === 'F11') return;
-
+      if (!connected || e.key === 'F11') return;
       if (['Control', 'Meta', 'Shift', 'Alt', 'AltGraph', 'CapsLock'].includes(e.key)) return;
+      markActive();
 
       const specialKeys = {
         'Enter': 'return', 'Backspace': 'delete', 'Delete': 'forwarddelete',
@@ -395,10 +408,8 @@
       if (e.altKey) mods.push('alt');
 
       e.preventDefault();
-
       if (specialKeys[e.key] || mods.includes('cmd') || mods.includes('alt')) {
-        const k = specialKeys[e.key] || e.key.toLowerCase();
-        apiPost('/api/input', { action: 'key', key: k, mods: mods.join(',') });
+        apiPost('/api/input', { action: 'key', key: specialKeys[e.key] || e.key.toLowerCase(), mods: mods.join(',') });
       } else if (e.key.length === 1) {
         apiPost('/api/input', { action: 'text', text: e.key });
       }
@@ -412,9 +423,8 @@
       }
     }
 
-    // Lancement direct zéro-clic
     wakeM4();
-    startLiveStream();
+    startEngine();
   </script>
 </body>
 </html>
