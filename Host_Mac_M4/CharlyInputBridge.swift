@@ -38,7 +38,7 @@ func clickMouse(normX: Double, normY: Double, button: String, doubleClick: Bool)
     let upType: CGEventType = isRight ? .rightMouseUp : .leftMouseUp
     let mouseBtn: CGMouseButton = isRight ? .right : .left
 
-    if let move = CGEvent(mouseEventSource: nil, mouseType: .mouseMoved, mouseCursorPosition: pt, mouseButton: .left) {
+    if let move = CGEvent(mouseEventSource: nil, mouseType: .mouseMoved, mousemanrenaCursorPosition: pt, mouseButton: .left) {
         move.post(tap: .cghidEventTap)
     }
 

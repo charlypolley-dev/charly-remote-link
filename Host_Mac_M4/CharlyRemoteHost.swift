@@ -6,56 +6,78 @@ import UniformTypeIdentifiers
 import ApplicationServices
 
 // =========================================================================
-// ⚡ charly_dev — CharlyRemoteHost.app (Native Apple Silicon M4 Host)
-// 100% Native Swift: ScreenCaptureKit (15-30 FPS hardware) + CGEvent Input
-// + Embedded Multi-threaded HTTP/1.1 Server on Port 8443
+// ⚡ charly_dev — CharlyRemoteHost v3.0 (MacBook-Grade Streaming Engine)
+// - Hardware ScreenCaptureKit 30 FPS push pipeline (event-driven, zero polling)
+// - Exact native aspect ratio (zero stretching) via CVPixelBuffer natural dimensions
+// - Adaptive JPEG quality (0.50 -> 0.85) configurable live from client
+// - Full CoreGraphics CGEvent real-time mouse, smooth trackpad scroll & macOS keyboard
 // =========================================================================
 
 let LISTEN_PORT: UInt16 = 8443
-let ACCESS_PIN = "2026"
 let UI_HTML_PATH = "/Users/charlypolley/Desktop/perso/devperso/En cours /CharlyRemoteLink/Client_Windows_Lycee/CharlyRemoteLink_App.html"
-let M4_MAC_ETH = "d0:11:e5:ce:b7:d4"
-let M4_MAC_WIFI = "d0:11:e5:ce:98:48"
 
-final class FrameBuffer {
-    static let shared = FrameBuffer()
-    private let lock = NSLock()
+final class FrameHub: @unchecked Sendable {
+    static let shared = FrameHub()
+    private let cond = NSCondition()
     private var latestJPEG: Data = Data()
-    private var screenWidth: Int = 1920
-    private var screenHeight: Int = 1080
-    private var isCapturing = false
+    private var frameSeq: UInt64 = 0
+    private var width: Int = 1920
+    private var height: Int = 1080
+    private var quality: Double = 0.65
 
-    func update(jpeg: Data, width: Int, height: Int) {
-        lock.lock()
+    func setQuality(_ q: Double) {
+        cond.lock()
+        quality = max(0.30, min(0.90, q))
+        cond.unlock()
+    }
+
+    func getQuality() -> Double {
+        cond.lock()
+        let q = quality
+        cond.unlock()
+        return q
+    }
+
+    func publish(jpeg: Data, width: Int, height: Int) {
+        cond.lock()
         self.latestJPEG = jpeg
-        self.screenWidth = width
-        self.screenHeight = height
-        lock.unlock()
+        self.width = width
+        self.height = height
+        self.frameSeq &+= 1
+        cond.broadcast()
+        cond.unlock()
     }
 
-    func getJPEG() -> Data {
-        lock.lock()
-        let d = latestJPEG
-        lock.unlock()
-        return d
-    }
-
-    func getDimensions() -> (Int, Int) {
-        lock.lock()
-        let res = (screenWidth, screenHeight)
-        lock.unlock()
+    func getLatest() -> (Data, UInt64, Int, Int) {
+        cond.lock()
+        let res = (latestJPEG, frameSeq, width, height)
+        cond.unlock()
         return res
+    }
+
+    func waitForNextFrame(after seq: UInt64, timeoutSec: Double = 0.5) -> (Data, UInt64) {
+        cond.lock()
+        if frameSeq == seq {
+            cond.wait(until: Date().addingTimeInterval(timeoutSec))
+        }
+        let d = latestJPEG
+        let s = frameSeq
+        cond.unlock()
+        return (d, s)
     }
 }
 
-// MARK: - ScreenCaptureKit Hardware Stream (macOS 14/15/26/27 Apple Silicon)
-class NativeScreenStreamer: NSObject, SCStreamOutput, SCStreamDelegate {
+// MARK: - ScreenCaptureKit 30 FPS Hardware Stream (Zero Stretch Native Aspect Ratio)
+final class NativeScreenStreamer: NSObject, SCStreamOutput, SCStreamDelegate, @unchecked Sendable {
     static let shared = NativeScreenStreamer()
     private var stream: SCStream?
-    private let ciContext = CIContext(options: [.useSoftwareRenderer: false])
-    private let videoQueue = DispatchQueue(label: "dev.charly.screencapture", qos: .userInteractive)
+    private let ciContext = CIContext(options: [
+        .useSoftwareRenderer: false,
+        .cacheIntermediates: false
+    ])
+    private let videoQueue = DispatchQueue(label: "dev.charly.screencapture.v3", qos: .userInteractive)
     private var lastEncodeTime: CFAbsoluteTime = 0
-    var permissionGranted = false
+    private var isRestarting = false
 
     func start() {
         Task {
@@ -63,31 +85,40 @@ class NativeScreenStreamer: NSObject, SCStreamOutput, SCStreamDelegate {
                 let content = try await SCShareableContent.excludingDesktopWindows(false, onScreenWindowsOnly: true)
                 guard let display = content.displays.first else { return }
 
+                // Lire le ratio EXACT de l'écran physique du Mac mini M4 pour ZÉRO étirement
+                let displayID = display.displayID
+                let nativeW = Double(display.width)
+                let nativeH = Double(display.height)
+                let exactAspect = nativeW / max(1.0, nativeH)
+
+                // On conserve la netteté Retina (jusqu'à 1920px de large, hauteur calculée au pixel exact)
+                let targetW = min(Int(nativeW), 1920)
+                let targetH = Int((Double(targetW) / exactAspect).rounded())
+                // Arrondir à un multiple pair pour l'accélération matérielle Apple Silicon
+                let evenW = (targetW / 2) * 2
+                let evenH = (targetH / 2) * 2
+
                 let filter = SCContentFilter(display: display, excludingWindows: [])
                 let config = SCStreamConfiguration()
-                // Résolution fluide 1600x900 ou 1920x1080 selon le ratio de l'écran M4
-                let ratio = Double(display.width) / max(1.0, Double(display.height))
-                let targetW = min(display.width, 1600)
-                let targetH = Int(Double(targetW) / ratio)
-                config.width = targetW
-                config.height = targetH
-                config.minimumFrameInterval = CMTime(value: 1, timescale: 20) // 20 FPS fluides
-                config.showsCursor = true
-                config.queueDepth = 3
+                config.width = evenW
+                config.height = evenH
+                config.scalesToFit = true
+                config.preservesAspectRatio = true
+                config.minimumFrameInterval = CMTime(value: 1, timescale: 30) // 30 FPS ultra-fluides
+                config.showsCursor = true // Vrai curseur macOS natif intégré dans le flux !
+                config.queueDepth = 4
                 config.pixelFormat = kCVPixelFormatType_32BGRA
 
                 let scStream = SCStream(filter: filter, configuration: config, delegate: self)
                 try scStream.addStreamOutput(self, type: .screen, sampleHandlerQueue: videoQueue)
                 try await scStream.startCapture()
                 self.stream = scStream
-                self.permissionGranted = true
-                print("✅ ScreenCaptureKit démarré sur l'écran M4 (\(targetW)x\(targetH) @ 20 FPS)")
+                self.isRestarting = false
+                print("✅ ScreenCaptureKit v3.0 actif : \(evenW)x\(evenH) (Ratio exact \(String(format: "%.3f", exactAspect)), DisplayID \(displayID)) @ 30 FPS")
             } catch {
-                self.permissionGranted = false
-                print("⚠️ ScreenCaptureKit en attente d'autorisation : \(error.localizedDescription)")
-                // Réessayer toutes les 3 secondes dès que l'utilisateur coche la case dans Réglages Système
-                DispatchQueue.main.asyncAfter(deadline: .now() + 3.0) {
-                    self.start()
+                print("⚠️ En attente ScreenCaptureKit : \(error.localizedDescription)")
+                DispatchQueue.main.asyncAfter(deadline: .now() + 2.5) {
+                    NativeScreenStreamer.shared.start()
                 }
             }
         }
@@ -96,37 +127,40 @@ class NativeScreenStreamer: NSObject, SCStreamOutput, SCStreamDelegate {
     func stream(_ stream: SCStream, didOutputSampleBuffer sampleBuffer: CMSampleBuffer, of type: SCStreamOutputType) {
         guard type == .screen, let pixelBuffer = sampleBuffer.imageBuffer else { return }
         let now = CFAbsoluteTimeGetCurrent()
-        // Limiter l'encodage JPEG à ~15 FPS pour garder un CPU < 3% sur le M4
-        if now - lastEncodeTime < 0.065 { return }
+        // Cadence max ~30 FPS (32 ms)
+        if now - lastEncodeTime < 0.032 { return }
         lastEncodeTime = now
 
         let ciImage = CIImage(cvPixelBuffer: pixelBuffer)
         let colorSpace = CGColorSpaceCreateDeviceRGB()
+        let q = FrameHub.shared.getQuality()
         if let jpegData = ciContext.jpegRepresentation(
             of: ciImage,
             colorSpace: colorSpace,
-            options: [kCGImageDestinationLossyCompressionQuality as CIImageRepresentationOption: 0.62]
+            options: [kCGImageDestinationLossyCompressionQuality as CIImageRepresentationOption: q]
         ) {
             let w = CVPixelBufferGetWidth(pixelBuffer)
             let h = CVPixelBufferGetHeight(pixelBuffer)
-            FrameBuffer.shared.update(jpeg: jpegData, width: w, height: h)
+            FrameHub.shared.publish(jpeg: jpegData, width: w, height: h)
         }
     }
 
     func stream(_ stream: SCStream, didStopWithError error: Error) {
-        print("Stream stopped: \(error.localizedDescription). Restarting...")
-        DispatchQueue.main.asyncAfter(deadline: .now() + 2.0) {
-            self.start()
+        if !isRestarting {
+            isRestarting = true
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                NativeScreenStreamer.shared.start()
+            }
         }
     }
 }
 
-// MARK: - CoreGraphics Native Input Controller
+// MARK: - CoreGraphics Real-Time Input Engine
 enum InputEngine {
     static func wakeDisplay() {
         let task = Process()
         task.executableURL = URL(fileURLWithPath: "/usr/bin/caffeinate")
-        task.arguments = ["-u", "-t", "10"]
+        task.arguments = ["-u", "-t", "15"]
         try? task.run()
     }
 
@@ -154,6 +188,7 @@ enum InputEngine {
         let isRight = (button == "right")
         let type: CGEventType = isRight ? .rightMouseDown : .leftMouseDown
         let btn: CGMouseButton = isRight ? .right : .left
+        CGEvent(mouseEventSource: nil, mouseType: .mouseMoved, mouseCursorPosition: pt, mouseButton: .left)?.post(tap: .cghidEventTap)
         if let ev = CGEvent(mouseEventSource: nil, mouseType: type, mouseCursorPosition: pt, mouseButton: btn) {
             ev.setIntegerValueField(.mouseEventClickState, value: Int64(max(1, clickCount)))
             ev.post(tap: .cghidEventTap)
@@ -171,45 +206,12 @@ enum InputEngine {
         }
     }
 
-    static func mouseDrag(x: Double, y: Double) {
-        let pt = point(normX: x, normY: y)
-        CGEvent(mouseEventSource: nil, mouseType: .leftMouseDragged, mouseCursorPosition: pt, mouseButton: .left)?.post(tap: .cghidEventTap)
-    }
-
-    static func click(x: Double, y: Double, button: String, doubleClick: Bool) {
+    static func mouseDrag(x: Double, y: Double, button: String) {
         let pt = point(normX: x, normY: y)
         let isRight = (button == "right")
-        let downType: CGEventType = isRight ? .rightMouseDown : .leftMouseDown
-        let upType: CGEventType = isRight ? .rightMouseUp : .leftMouseUp
+        let type: CGEventType = isRight ? .rightMouseDragged : .leftMouseDragged
         let btn: CGMouseButton = isRight ? .right : .left
-
-        CGEvent(mouseEventSource: nil, mouseType: .mouseMoved, mouseCursorPosition: pt, mouseButton: .left)?.post(tap: .cghidEventTap)
-        let count = doubleClick ? 2 : 1
-        for i in 1...count {
-            if let down = CGEvent(mouseEventSource: nil, mouseType: downType, mouseCursorPosition: pt, mouseButton: btn),
-               let up = CGEvent(mouseEventSource: nil, mouseType: upType, mouseCursorPosition: pt, mouseButton: btn) {
-                down.setIntegerValueField(.mouseEventClickState, value: Int64(i))
-                up.setIntegerValueField(.mouseEventClickState, value: Int64(i))
-                down.post(tap: .cghidEventTap)
-                usleep(10000)
-                up.post(tap: .cghidEventTap)
-                if doubleClick && i == 1 { usleep(20000) }
-            }
-        }
-    }
-
-    static func drag(x1: Double, y1: Double, x2: Double, y2: Double) {
-        let p1 = point(normX: x1, normY: y1)
-        let p2 = point(normX: x2, normY: y2)
-        CGEvent(mouseEventSource: nil, mouseType: .leftMouseDown, mouseCursorPosition: p1, mouseButton: .left)?.post(tap: .cghidEventTap)
-        usleep(12000)
-        for s in 1...8 {
-            let t = CGFloat(s) / 8.0
-            let cur = CGPoint(x: p1.x + (p2.x - p1.x) * t, y: p1.y + (p2.y - p1.y) * t)
-            CGEvent(mouseEventSource: nil, mouseType: .leftMouseDragged, mouseCursorPosition: cur, mouseButton: .left)?.post(tap: .cghidEventTap)
-            usleep(6000)
-        }
-        CGEvent(mouseEventSource: nil, mouseType: .leftMouseUp, mouseCursorPosition: p2, mouseButton: .left)?.post(tap: .cghidEventTap)
+        CGEvent(mouseEventSource: nil, mouseType: type, mouseCursorPosition: pt, mouseButton: btn)?.post(tap: .cghidEventTap)
     }
 
     static func scroll(dx: Int32, dy: Int32) {
@@ -217,7 +219,6 @@ enum InputEngine {
     }
 
     static func keyCode(_ name: String) -> CGKeyCode? {
-        // Mapping complet touches AZERTY / QWERTY + spéciales macOS
         let map: [String: CGKeyCode] = [
             "return": 36, "enter": 36, "tab": 48, "space": 49, "delete": 51, "backspace": 51,
             "forwarddelete": 117, "escape": 53, "esc": 53,
@@ -248,7 +249,7 @@ enum InputEngine {
             down.flags = flags
             up.flags = flags
             down.post(tap: .cghidEventTap)
-            usleep(10000)
+            usleep(8000)
             up.post(tap: .cghidEventTap)
         }
     }
@@ -261,20 +262,21 @@ enum InputEngine {
                 down.keyboardSetUnicodeString(stringLength: 1, unicodeString: &ch)
                 up.keyboardSetUnicodeString(stringLength: 1, unicodeString: &ch)
                 down.post(tap: .cghidEventTap)
-                usleep(4000)
+                usleep(3000)
                 up.post(tap: .cghidEventTap)
             }
         }
     }
 }
 
-// MARK: - Embedded Native Multi-threaded HTTP/1.1 Server
-final class EmbeddedHTTPServer {
+// MARK: - Low-Latency Embedded HTTP/1.1 + Push MJPEG Server
+final class EmbeddedHTTPServer: @unchecked Sendable {
     static let shared = EmbeddedHTTPServer()
-    private let queue = DispatchQueue(label: "dev.charly.http", attributes: .concurrent)
+    private let queue = DispatchQueue(label: "dev.charly.http.v3", attributes: .concurrent)
 
     func start() {
         DispatchQueue.global(qos: .userInteractive).async {
+            signal(SIGPIPE, SIG_IGN) // Ne jamais crasher quand un flux MJPEG se ferme
             let serverFD = socket(AF_INET, SOCK_STREAM, 0)
             guard serverFD >= 0 else { return }
             var yes: Int32 = 1
@@ -291,12 +293,9 @@ final class EmbeddedHTTPServer {
                     bind(serverFD, sa, socklen_t(MemoryLayout<sockaddr_in>.size))
                 }
             }
-            guard bound >= 0 else {
-                print("❌ Port \(LISTEN_PORT) déjà occupé")
-                return
-            }
-            listen(serverFD, 64)
-            print("⚡ CharlyRemoteHost Native HTTP Server listening on 0.0.0.0:\(LISTEN_PORT)")
+            guard bound >= 0 else { return }
+            listen(serverFD, 128)
+            print("⚡ CharlyRemoteHost v3.0 HTTP/MJPEG Server listening on 0.0.0.0:\(LISTEN_PORT)")
 
             while true {
                 var clientAddr = sockaddr_in()
@@ -307,6 +306,9 @@ final class EmbeddedHTTPServer {
                     }
                 }
                 if clientFD < 0 { continue }
+                // TCP_NODELAY pour éliminer toute latence sur la souris et les frames
+                var nodelay: Int32 = 1
+                setsockopt(clientFD, IPPROTO_TCP, TCP_NODELAY, &nodelay, socklen_t(MemoryLayout<Int32>.size))
                 self.queue.async {
                     self.handleClient(clientFD)
                 }
@@ -314,15 +316,17 @@ final class EmbeddedHTTPServer {
         }
     }
 
-    private func writeAll(_ fd: Int32, data: Data) {
-        data.withUnsafeBytes { raw in
-            guard let base = raw.baseAddress else { return }
+    @discardableResult
+    private func writeAll(_ fd: Int32, data: Data) -> Bool {
+        return data.withUnsafeBytes { raw -> Bool in
+            guard let base = raw.baseAddress else { return false }
             var total = 0
             while total < data.count {
                 let sent = write(fd, base.advanced(by: total), data.count - total)
-                if sent <= 0 { break }
+                if sent <= 0 { return false }
                 total += sent
             }
+            return true
         }
     }
 
@@ -353,7 +357,6 @@ final class EmbeddedHTTPServer {
             return
         }
 
-        // Body JSON extraction for POST
         var jsonBody: [String: Any] = [:]
         if let range = rawStr.range(of: "\r\n\r\n") {
             let bodyStr = String(rawStr[range.upperBound...])
@@ -374,47 +377,62 @@ final class EmbeddedHTTPServer {
             }
 
             if pathOnly == "/api/status" {
-                let dims = FrameBuffer.shared.getDimensions()
-                let hasFrame = !FrameBuffer.shared.getJPEG().isEmpty
-                let json = "{\"status\":\"online\",\"host\":\"Mac mini M4\",\"chip\":\"Apple M4\",\"screen_ready\":\(hasFrame),\"width\":\(dims.0),\"height\":\(dims.1)}"
+                let (jpg, _, w, h) = FrameHub.shared.getLatest()
+                let hasFrame = !jpg.isEmpty
+                let json = "{\"status\":\"online\",\"version\":\"3.0\",\"host\":\"Mac mini M4\",\"screen_ready\":\(hasFrame),\"width\":\(w),\"height\":\(h),\"quality\":\(FrameHub.shared.getQuality())}"
                 sendResponse(fd, body: Data(json.utf8))
                 return
             }
 
             if pathOnly == "/api/frame.jpg" {
-                let jpg = FrameBuffer.shared.getJPEG()
+                let (jpg, _, _, _) = FrameHub.shared.getLatest()
                 if jpg.isEmpty {
-                    sendResponse(fd, status: "503 Service Unavailable", contentType: "application/json", body: Data("{\"error\":\"waiting_screen_permission\"}".utf8))
+                    sendResponse(fd, status: "503 Service Unavailable", body: Data("{\"error\":\"waiting_frame\"}".utf8))
                 } else {
                     sendResponse(fd, contentType: "image/jpeg", body: jpg)
                 }
                 return
             }
 
+            // FLUX CONTINU MJPEG 30 FPS ZERO-POLLING (Style MacBook Natif)
             if pathOnly == "/api/stream.mjpg" {
-                let header = "HTTP/1.1 200 OK\r\nContent-Type: multipart/x-mixed-replace; boundary=frame\r\nAccess-Control-Allow-Origin: *\r\nCache-Control: no-store\r\nConnection: close\r\n\r\n"
-                writeAll(fd, data: Data(header.utf8))
-                var running = true
-                while running {
-                    let jpg = FrameBuffer.shared.getJPEG()
+                let header = "HTTP/1.1 200 OK\r\nContent-Type: multipart/x-mixed-replace; boundary=charlyframe\r\nAccess-Control-Allow-Origin: *\r\nCache-Control: no-store, no-cache\r\nX-Accel-Buffering: no\r\nConnection: close\r\n\r\n"
+                guard writeAll(fd, data: Data(header.utf8)) else { return }
+
+                var lastSeq: UInt64 = 0
+                // Envoyer immédiatement le dernier frame connu sans attendre
+                let (initJpg, initSeq, _, _) = FrameHub.shared.getLatest()
+                if !initJpg.isEmpty {
+                    var chunk = Data("--charlyframe\r\nContent-Type: image/jpeg\r\nContent-Length: \(initJpg.count)\r\n\r\n".utf8)
+                    chunk.append(initJpg)
+                    chunk.append(Data("\r\n".utf8))
+                    if !writeAll(fd, data: chunk) { return }
+                    lastSeq = initSeq
+                }
+
+                // Boucle événementielle : dès que le GPU M4 produit une nouvelle image, on l'envoie instantanément
+                while true {
+                    let (jpg, newSeq) = FrameHub.shared.waitForNextFrame(after: lastSeq, timeoutSec: 1.0)
                     if !jpg.isEmpty {
-                        let partHeader = "--frame\r\nContent-Type: image/jpeg\r\nContent-Length: \(jpg.count)\r\n\r\n"
-                        var chunk = Data(partHeader.utf8)
+                        var chunk = Data("--charlyframe\r\nContent-Type: image/jpeg\r\nContent-Length: \(jpg.count)\r\n\r\n".utf8)
                         chunk.append(jpg)
                         chunk.append(Data("\r\n".utf8))
-                        let sent = chunk.withUnsafeBytes { raw -> Int in
-                            guard let base = raw.baseAddress else { return -1 }
-                            return write(fd, base, chunk.count)
-                        }
-                        if sent <= 0 { running = false; break }
+                        if !writeAll(fd, data: chunk) { break }
+                        lastSeq = newSeq
                     }
-                    usleep(66000) // ~15 FPS continu
                 }
                 return
             }
         }
 
         if method == "POST" {
+            if pathOnly == "/api/quality" {
+                if let q = jsonBody["quality"] as? Double {
+                    FrameHub.shared.setQuality(q)
+                }
+                sendResponse(fd, body: Data("{\"ok\":true}".utf8))
+                return
+            }
             if pathOnly == "/api/wake" {
                 InputEngine.wakeDisplay()
                 sendResponse(fd, body: Data("{\"status\":\"waking\"}".utf8))
@@ -440,49 +458,33 @@ final class EmbeddedHTTPServer {
                 let action = jsonBody["action"] as? String ?? ""
                 switch action {
                 case "move":
-                    let x = jsonBody["x"] as? Double ?? 0.5
-                    let y = jsonBody["y"] as? Double ?? 0.5
-                    InputEngine.move(x: x, y: y)
+                    InputEngine.move(x: jsonBody["x"] as? Double ?? 0.5, y: jsonBody["y"] as? Double ?? 0.5)
                 case "mousedown":
-                    let x = jsonBody["x"] as? Double ?? 0.5
-                    let y = jsonBody["y"] as? Double ?? 0.5
-                    let btn = jsonBody["button"] as? String ?? "left"
-                    let clicks = jsonBody["clicks"] as? Int ?? 1
-                    InputEngine.mouseDown(x: x, y: y, button: btn, clickCount: clicks)
+                    InputEngine.mouseDown(
+                        x: jsonBody["x"] as? Double ?? 0.5,
+                        y: jsonBody["y"] as? Double ?? 0.5,
+                        button: jsonBody["button"] as? String ?? "left",
+                        clickCount: jsonBody["clicks"] as? Int ?? 1
+                    )
                 case "mouseup":
-                    let x = jsonBody["x"] as? Double ?? 0.5
-                    let y = jsonBody["y"] as? Double ?? 0.5
-                    let btn = jsonBody["button"] as? String ?? "left"
-                    let clicks = jsonBody["clicks"] as? Int ?? 1
-                    InputEngine.mouseUp(x: x, y: y, button: btn, clickCount: clicks)
+                    InputEngine.mouseUp(
+                        x: jsonBody["x"] as? Double ?? 0.5,
+                        y: jsonBody["y"] as? Double ?? 0.5,
+                        button: jsonBody["button"] as? String ?? "left",
+                        clickCount: jsonBody["clicks"] as? Int ?? 1
+                    )
                 case "mousedrag":
-                    let x = jsonBody["x"] as? Double ?? 0.5
-                    let y = jsonBody["y"] as? Double ?? 0.5
-                    InputEngine.mouseDrag(x: x, y: y)
-                case "click":
-                    let x = jsonBody["x"] as? Double ?? 0.5
-                    let y = jsonBody["y"] as? Double ?? 0.5
-                    let btn = jsonBody["button"] as? String ?? "left"
-                    let dbl = jsonBody["double"] as? Bool ?? false
-                    InputEngine.click(x: x, y: y, button: btn, doubleClick: dbl)
-                case "drag":
-                    let x1 = jsonBody["x1"] as? Double ?? 0.5
-                    let y1 = jsonBody["y1"] as? Double ?? 0.5
-                    let x2 = jsonBody["x2"] as? Double ?? 0.5
-                    let y2 = jsonBody["y2"] as? Double ?? 0.5
-                    InputEngine.drag(x1: x1, y1: y1, x2: x2, y2: y2)
+                    InputEngine.mouseDrag(
+                        x: jsonBody["x"] as? Double ?? 0.5,
+                        y: jsonBody["y"] as? Double ?? 0.5,
+                        button: jsonBody["button"] as? String ?? "left"
+                    )
                 case "scroll":
-                    let dx = Int32(jsonBody["dx"] as? Int ?? 0)
-                    let dy = Int32(jsonBody["dy"] as? Int ?? 0)
-                    InputEngine.scroll(dx: dx, dy: dy)
+                    InputEngine.scroll(dx: Int32(jsonBody["dx"] as? Int ?? 0), dy: Int32(jsonBody["dy"] as? Int ?? 0))
                 case "key":
-                    let k = jsonBody["key"] as? String ?? ""
-                    let mods = jsonBody["mods"] as? String ?? ""
-                    InputEngine.sendKey(name: k, mods: mods)
+                    InputEngine.sendKey(name: jsonBody["key"] as? String ?? "", mods: jsonBody["mods"] as? String ?? "")
                 case "text":
-                    if let txt = jsonBody["text"] as? String {
-                        InputEngine.typeText(txt)
-                    }
+                    if let txt = jsonBody["text"] as? String { InputEngine.typeText(txt) }
                 default:
                     break
                 }
@@ -495,27 +497,19 @@ final class EmbeddedHTTPServer {
     }
 }
 
-// MARK: - Native Menu Bar App Delegate
 class AppDelegate: NSObject, NSApplicationDelegate {
     var statusItem: NSStatusItem!
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.setActivationPolicy(.accessory)
-
-        // Demander la permission ScreenCapture & Accessibility nativement via macOS
-        if !CGPreflightScreenCaptureAccess() {
-            CGRequestScreenCaptureAccess()
-        }
-        let axOpts = [kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: true] as CFDictionary
-        _ = AXIsProcessTrustedWithOptions(axOpts)
+        if !CGPreflightScreenCaptureAccess() { CGRequestScreenCaptureAccess() }
 
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
-        statusItem.button?.title = "⚡ M4 Remote"
+        statusItem.button?.title = "⚡ M4 Live"
 
         let menu = NSMenu()
-        menu.addItem(NSMenuItem(title: "charly_dev • Mac mini M4 Host (Port 8443)", action: nil, keyEquivalent: ""))
+        menu.addItem(NSMenuItem(title: "charly_dev • Mac mini M4 Host v3.0 (30 FPS)", action: nil, keyEquivalent: ""))
         menu.addItem(NSMenuItem.separator())
-        menu.addItem(NSMenuItem(title: "Autoriser Enregistrement de l'écran...", action: #selector(openScreenPrefs), keyEquivalent: ""))
         menu.addItem(NSMenuItem(title: "Quitter CharlyRemoteHost", action: #selector(quitApp), keyEquivalent: "q"))
         statusItem.menu = menu
 
@@ -523,15 +517,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         NativeScreenStreamer.shared.start()
     }
 
-    @objc func openScreenPrefs() {
-        if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture") {
-            NSWorkspace.shared.open(url)
-        }
-    }
-
-    @objc func quitApp() {
-        NSApp.terminate(nil)
-    }
+    @objc func quitApp() { NSApp.terminate(nil) }
 }
 
 let app = NSApplication.shared
